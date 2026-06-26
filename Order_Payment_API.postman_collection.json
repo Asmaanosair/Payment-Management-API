@@ -1,0 +1,1187 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d",
+		"name": "Order & Payment Management API",
+		"description": "Comprehensive API for managing orders and payments with multiple payment gateway support.\n\n## Features\n- JWT Authentication\n- Order Management (CRUD)\n- Payment Processing (Credit Card, PayPal)\n- Business Rules Enforcement\n- Pagination Support\n\n## Base URL\n`http://localhost:8000/api`\n\n## Authentication\nMost endpoints require JWT authentication. Include the token in the Authorization header:\n```\nAuthorization: Bearer {your_token}\n```",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"auth_token\", jsonData.data.token);",
+									"    pm.environment.set(\"user_id\", jsonData.data.user.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Register a new user and receive a JWT token.\n\n### Request Body\n- `name` (required): User's full name\n- `email` (required): Valid email address (must be unique)\n- `password` (required): Minimum 8 characters\n- `password_confirmation` (required): Must match password\n\n### Success Response (201)\n```json\n{\n    \"success\": true,\n    \"message\": \"Registration successful.\",\n    \"data\": {\n        \"user\": {\n            \"id\": 1,\n            \"name\": \"John Doe\",\n            \"email\": \"john.doe@example.com\"\n        },\n        \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGc...\",\n        \"type\": \"bearer\",\n        \"ttl\": \"60 minutes\"\n    }\n}\n```\n\n### Error Response (422)\n```json\n{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"email\": [\"The email has already been taken.\"]\n    }\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - User Registered",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"register"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Registration successful.\",\n    \"data\": {\n        \"user\": {\n            \"id\": 1,\n            \"name\": \"John Doe\",\n            \"email\": \"john.doe@example.com\"\n        },\n        \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...\",\n        \"type\": \"bearer\",\n        \"ttl\": \"60 minutes\"\n    }\n}"
+						},
+						{
+							"name": "Error - Email Already Taken",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"existing@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"register"
+									]
+								}
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"email\": [\n            \"The email has already been taken.\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"auth_token\", jsonData.data.token);",
+									"    pm.environment.set(\"user_id\", jsonData.data.user.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Authenticate a user and receive a JWT token.\n\n### Request Body\n- `email` (required): User's email\n- `password` (required): User's password\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Login successful.\",\n    \"data\": {\n        \"user\": {\n            \"id\": 1,\n            \"name\": \"John Doe\",\n            \"email\": \"john.doe@example.com\"\n        },\n        \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGc...\",\n        \"type\": \"bearer\",\n        \"ttl\": \"60 minutes\"\n    }\n}\n```\n\n### Error Response (401)\n```json\n{\n    \"success\": false,\n    \"message\": \"Invalid credentials.\"\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Login",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"password123\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"login"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Login successful.\",\n    \"data\": {\n        \"user\": {\n            \"id\": 1,\n            \"name\": \"John Doe\",\n            \"email\": \"john.doe@example.com\"\n        },\n        \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL2F1dGgvbG9naW4iLCJpYXQiOjE3MDkwNTY1MzAsImV4cCI6MTcwOTA2MDEzMCwibmJmIjoxNzA5MDU2NTMwLCJqdGkiOiJYWVoxMjM0NTYiLCJzdWIiOiIxIiwicHJ2IjoiMjNiZDVjODk0OWY2MDBhZGIzOWU3MDFjNDAwODcyZGI3YTU5NzZmNyJ9.xxx\",\n        \"type\": \"bearer\",\n        \"ttl\": \"60 minutes\"\n    }\n}"
+						},
+						{
+							"name": "Error - Invalid Credentials",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"wrongpassword\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/auth/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"login"
+									]
+								}
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"Invalid credentials.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"description": "Logout the authenticated user and invalidate the JWT token.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Logged out successfully.\"\n}\n```\n\n### Error Response (401)\n```json\n{\n    \"message\": \"Unauthenticated.\"\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Logout",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGc..."
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/auth/logout",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"auth",
+										"logout"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Logged out successfully.\"\n}"
+						}
+					]
+				}
+			],
+			"description": "Authentication endpoints for user registration, login, and logout using JWT."
+		},
+		{
+			"name": "Orders",
+			"item": [
+				{
+					"name": "Create Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"order_id\", jsonData.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"items\": [\n        {\n            \"product_name\": \"MacBook Pro 16\",\n            \"quantity\": 1,\n            \"price\": 2499.99\n        },\n        {\n            \"product_name\": \"Magic Mouse\",\n            \"quantity\": 2,\n            \"price\": 79.99\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"description": "Create a new order with items. The total is calculated automatically.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Request Body\n- `items` (required): Array of order items\n  - `product_name` (required): Product name\n  - `quantity` (required): Quantity (min: 1)\n  - `price` (required): Unit price (min: 0.01)\n\n### Success Response (201)\n```json\n{\n    \"success\": true,\n    \"message\": \"Order created successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"pending\",\n        \"total\": \"2659.97\",\n        \"items\": [\n            {\n                \"id\": 1,\n                \"product_name\": \"MacBook Pro 16\",\n                \"quantity\": 1,\n                \"price\": \"2499.99\",\n                \"subtotal\": \"2499.99\"\n            },\n            {\n                \"id\": 2,\n                \"product_name\": \"Magic Mouse\",\n                \"quantity\": 2,\n                \"price\": \"79.99\",\n                \"subtotal\": \"159.98\"\n            }\n        ]\n    }\n}\n```\n\n### Error Response (422)\n```json\n{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"items.0.price\": [\"The items.0.price must be at least 0.01.\"]\n    }\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Order Created",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"items\": [\n        {\n            \"product_name\": \"MacBook Pro 16\",\n            \"quantity\": 1,\n            \"price\": 2499.99\n        },\n        {\n            \"product_name\": \"Magic Mouse\",\n            \"quantity\": 2,\n            \"price\": 79.99\n        }\n    ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Order created successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"pending\",\n        \"total\": \"2659.97\",\n        \"items\": [\n            {\n                \"id\": 1,\n                \"product_name\": \"MacBook Pro 16\",\n                \"quantity\": 1,\n                \"price\": \"2499.99\",\n                \"subtotal\": \"2499.99\"\n            },\n            {\n                \"id\": 2,\n                \"product_name\": \"Magic Mouse\",\n                \"quantity\": 2,\n                \"price\": \"79.99\",\n                \"subtotal\": \"159.98\"\n            }\n        ]\n    }\n}"
+						},
+						{
+							"name": "Error - Validation Failed",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"items\": [\n        {\n            \"product_name\": \"MacBook Pro 16\",\n            \"quantity\": 0,\n            \"price\": -10\n        }\n    ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"items.0.quantity\": [\n            \"The items.0.quantity must be at least 1.\"\n        ],\n        \"items.0.price\": [\n            \"The items.0.price must be at least 0.01.\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get All Orders",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders?status=pending&per_page=15",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "pending",
+									"description": "Filter by status: pending, confirmed, cancelled"
+								},
+								{
+									"key": "per_page",
+									"value": "15",
+									"description": "Items per page (default: 15)"
+								}
+							]
+						},
+						"description": "Get all orders with optional filtering and pagination.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Query Parameters\n- `status` (optional): Filter by status (pending, confirmed, cancelled)\n- `per_page` (optional): Items per page (default: 15)\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"status\": \"pending\",\n            \"total\": \"2659.97\",\n            \"items\": [...]\n        }\n    ],\n    \"meta\": {\n        \"current_page\": 1,\n        \"last_page\": 1,\n        \"per_page\": 15,\n        \"total\": 1\n    }\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Orders List",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/orders?per_page=15",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									],
+									"query": [
+										{
+											"key": "per_page",
+											"value": "15"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"status\": \"pending\",\n            \"total\": \"2659.97\",\n            \"items\": [\n                {\n                    \"id\": 1,\n                    \"product_name\": \"MacBook Pro 16\",\n                    \"quantity\": 1,\n                    \"price\": \"2499.99\",\n                    \"subtotal\": \"2499.99\"\n                }\n            ]\n        },\n        {\n            \"id\": 2,\n            \"status\": \"confirmed\",\n            \"total\": \"999.99\",\n            \"items\": [...]\n        }\n    ],\n    \"meta\": {\n        \"current_page\": 1,\n        \"last_page\": 1,\n        \"per_page\": 15,\n        \"total\": 2\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get Order by ID",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders/{{order_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{order_id}}"
+							]
+						},
+						"description": "Get a specific order by ID.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### URL Parameters\n- `id` (required): Order ID\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"pending\",\n        \"total\": \"2659.97\",\n        \"items\": [...]\n    }\n}\n```\n\n### Error Response (404)\n```json\n{\n    \"success\": false,\n    \"message\": \"Order not found.\"\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Order Details",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/orders/1",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders",
+										"1"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"pending\",\n        \"total\": \"2659.97\",\n        \"items\": [\n            {\n                \"id\": 1,\n                \"product_name\": \"MacBook Pro 16\",\n                \"quantity\": 1,\n                \"price\": \"2499.99\",\n                \"subtotal\": \"2499.99\"\n            },\n            {\n                \"id\": 2,\n                \"product_name\": \"Magic Mouse\",\n                \"quantity\": 2,\n                \"price\": \"79.99\",\n                \"subtotal\": \"159.98\"\n            }\n        ]\n    }\n}"
+						},
+						{
+							"name": "Error - Order Not Found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/orders/99999",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders",
+										"99999"
+									]
+								}
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"Order not found.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Update Order",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"confirmed\",\n    \"items\": [\n        {\n            \"product_name\": \"MacBook Pro 16 - Updated\",\n            \"quantity\": 2,\n            \"price\": 2399.99\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/orders/{{order_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{order_id}}"
+							]
+						},
+						"description": "Update an existing order's status and/or items.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Request Body (all optional)\n- `status` (optional): New status (pending, confirmed, cancelled)\n- `items` (optional): New items array (replaces existing items)\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Order updated successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"confirmed\",\n        \"total\": \"4799.98\",\n        \"items\": [...]\n    }\n}\n```\n\n### Error Response (422)\n```json\n{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"status\": [\"The selected status is invalid.\"]\n    }\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Order Updated",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\": \"confirmed\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders/1",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders",
+										"1"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Order updated successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"status\": \"confirmed\",\n        \"total\": \"2659.97\",\n        \"items\": [\n            {\n                \"id\": 1,\n                \"product_name\": \"MacBook Pro 16\",\n                \"quantity\": 1,\n                \"price\": \"2499.99\",\n                \"subtotal\": \"2499.99\"\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Delete Order",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders/{{order_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{order_id}}"
+							]
+						},
+						"description": "Delete an order. **Business Rule**: Orders cannot be deleted if they have associated payments.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### URL Parameters\n- `id` (required): Order ID\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Order deleted successfully.\"\n}\n```\n\n### Error Response (422) - Has Payments\n```json\n{\n    \"success\": false,\n    \"message\": \"Cannot delete order with associated payments.\"\n}\n```\n\n### Error Response (404)\n```json\n{\n    \"success\": false,\n    \"message\": \"Order not found.\"\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Order Deleted",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/orders/1",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders",
+										"1"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Order deleted successfully.\"\n}"
+						},
+						{
+							"name": "Error - Cannot Delete (Has Payments)",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/orders/1",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders",
+										"1"
+									]
+								}
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"Cannot delete order with associated payments.\"\n}"
+						}
+					]
+				}
+			],
+			"description": "Order management endpoints for creating, reading, updating, and deleting orders."
+		},
+		{
+			"name": "Payments",
+			"item": [
+				{
+					"name": "Process Payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"payment_id\", jsonData.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"order_id\": {{order_id}},\n    \"method\": \"credit_card\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/process",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"process"
+							]
+						},
+						"description": "Process a payment for an order. **Business Rule**: Payments can only be processed for orders with 'confirmed' status.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Request Body\n- `order_id` (required): ID of the order to pay for\n- `method` (required): Payment method (credit_card, paypal)\n\n### Success Response (201)\n```json\n{\n    \"success\": true,\n    \"message\": \"Payment processed successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"order_id\": 1,\n        \"status\": \"successful\",\n        \"method\": \"credit_card\",\n        \"amount\": \"2659.97\",\n        \"transaction_id\": \"CC-ABCDEF123456\",\n        \"order\": {\n            \"id\": 1,\n            \"status\": \"confirmed\",\n            \"total\": \"2659.97\"\n        }\n    }\n}\n```\n\n### Error Response (422) - Order Not Confirmed\n```json\n{\n    \"success\": false,\n    \"message\": \"Payments can only be processed for confirmed orders.\"\n}\n```\n\n### Supported Payment Methods\n- `credit_card` - Credit Card Gateway\n- `paypal` - PayPal Gateway"
+					},
+					"response": [
+						{
+							"name": "Success - Payment Processed (Credit Card)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"order_id\": 1,\n    \"method\": \"credit_card\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/payments/process",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments",
+										"process"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Payment processed successfully.\",\n    \"data\": {\n        \"id\": 1,\n        \"order_id\": 1,\n        \"status\": \"successful\",\n        \"method\": \"credit_card\",\n        \"amount\": \"2659.97\",\n        \"transaction_id\": \"CC-ABCDEF123456\",\n        \"gateway_response\": {\n            \"gateway\": \"credit_card\",\n            \"amount\": 2659.97,\n            \"currency\": \"USD\",\n            \"authorized\": true,\n            \"processed_at\": \"2024-01-15 10:30:45\"\n        },\n        \"order\": {\n            \"id\": 1,\n            \"status\": \"confirmed\",\n            \"total\": \"2659.97\"\n        }\n    }\n}"
+						},
+						{
+							"name": "Success - Payment Processed (PayPal)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"order_id\": 1,\n    \"method\": \"paypal\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/payments/process",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments",
+										"process"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Payment processed successfully.\",\n    \"data\": {\n        \"id\": 2,\n        \"order_id\": 1,\n        \"status\": \"successful\",\n        \"method\": \"paypal\",\n        \"amount\": \"2659.97\",\n        \"transaction_id\": \"PP-XYZ789012345\",\n        \"gateway_response\": {\n            \"gateway\": \"paypal\",\n            \"amount\": 2659.97,\n            \"currency\": \"USD\",\n            \"payer_email\": null,\n            \"approved\": true,\n            \"processed_at\": \"2024-01-15 10:35:22\"\n        },\n        \"order\": {\n            \"id\": 1,\n            \"status\": \"confirmed\",\n            \"total\": \"2659.97\"\n        }\n    }\n}"
+						},
+						{
+							"name": "Error - Order Not Confirmed",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"order_id\": 2,\n    \"method\": \"credit_card\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/payments/process",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments",
+										"process"
+									]
+								}
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"Payments can only be processed for confirmed orders.\"\n}"
+						},
+						{
+							"name": "Error - Invalid Payment Method",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"order_id\": 1,\n    \"method\": \"bitcoin\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/payments/process",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments",
+										"process"
+									]
+								}
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"message\": \"Validation failed.\",\n    \"errors\": {\n        \"method\": [\n            \"The selected method is invalid.\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get All Payments",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/payments?per_page=15",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "per_page",
+									"value": "15",
+									"description": "Items per page (default: 15)"
+								}
+							]
+						},
+						"description": "Get all payments with pagination.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### Query Parameters\n- `per_page` (optional): Items per page (default: 15)\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"order_id\": 1,\n            \"status\": \"successful\",\n            \"method\": \"credit_card\",\n            \"amount\": \"2659.97\",\n            \"transaction_id\": \"CC-ABCDEF123456\"\n        }\n    ],\n    \"meta\": {\n        \"current_page\": 1,\n        \"last_page\": 1,\n        \"per_page\": 15,\n        \"total\": 1\n    }\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Payments List",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/payments?per_page=15",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments"
+									],
+									"query": [
+										{
+											"key": "per_page",
+											"value": "15"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"order_id\": 1,\n            \"status\": \"successful\",\n            \"method\": \"credit_card\",\n            \"amount\": \"2659.97\",\n            \"transaction_id\": \"CC-ABCDEF123456\",\n            \"gateway_response\": {\n                \"gateway\": \"credit_card\",\n                \"amount\": 2659.97,\n                \"currency\": \"USD\",\n                \"authorized\": true,\n                \"processed_at\": \"2024-01-15 10:30:45\"\n            }\n        },\n        {\n            \"id\": 2,\n            \"order_id\": 2,\n            \"status\": \"successful\",\n            \"method\": \"paypal\",\n            \"amount\": \"999.99\",\n            \"transaction_id\": \"PP-XYZ789012345\",\n            \"gateway_response\": {...}\n        }\n    ],\n    \"meta\": {\n        \"current_page\": 1,\n        \"last_page\": 1,\n        \"per_page\": 15,\n        \"total\": 2\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get Order Payments",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{auth_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/payments/orders/{{order_id}}?per_page=15",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"orders",
+								"{{order_id}}"
+							],
+							"query": [
+								{
+									"key": "per_page",
+									"value": "15",
+									"description": "Items per page (default: 15)"
+								}
+							]
+						},
+						"description": "Get all payments for a specific order.\n\n### Headers\n- `Authorization: Bearer {token}` (required)\n\n### URL Parameters\n- `orderId` (required): Order ID\n\n### Query Parameters\n- `per_page` (optional): Items per page (default: 15)\n\n### Success Response (200)\n```json\n{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"order_id\": 1,\n            \"status\": \"successful\",\n            \"method\": \"credit_card\",\n            \"amount\": \"2659.97\",\n            \"transaction_id\": \"CC-ABCDEF123456\"\n        }\n    ],\n    \"meta\": {...}\n}\n```"
+					},
+					"response": [
+						{
+							"name": "Success - Order Payments",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/payments/orders/1",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"payments",
+										"orders",
+										"1"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"Data retrieved successfully.\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"order_id\": 1,\n            \"status\": \"successful\",\n            \"method\": \"credit_card\",\n            \"amount\": \"2659.97\",\n            \"transaction_id\": \"CC-ABCDEF123456\",\n            \"gateway_response\": {\n                \"gateway\": \"credit_card\",\n                \"amount\": 2659.97,\n                \"currency\": \"USD\",\n                \"authorized\": true,\n                \"processed_at\": \"2024-01-15 10:30:45\"\n            }\n        }\n    ],\n    \"meta\": {\n        \"current_page\": 1,\n        \"last_page\": 1,\n        \"per_page\": 15,\n        \"total\": 1\n    }\n}"
+						}
+					]
+				}
+			],
+			"description": "Payment processing and management endpoints with support for multiple payment gateways (Credit Card, PayPal)."
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		}
+	]
+}

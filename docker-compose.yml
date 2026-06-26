@@ -1,0 +1,57 @@
+version: "3.7"
+
+services:
+  app:
+    build:
+      context: ./
+      dockerfile: docker/app/Dockerfile
+    image: news_task
+    container_name: news_task
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    expose:
+      - "9000"
+    depends_on:
+      - mysql
+    networks:
+      - app_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: news_task_nginx
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "9090:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx:/etc/nginx/conf.d
+    networks:
+      - app_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: news_task_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: tocaan
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_USER: tocaan_user
+      MYSQL_PASSWORD: password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
